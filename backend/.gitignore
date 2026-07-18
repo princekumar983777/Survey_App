@@ -6,7 +6,8 @@ dist/
 
 # environment files
 .env
-.env.*
+.env.local
+.env.production
 
 # logs
 npm-debug.log*

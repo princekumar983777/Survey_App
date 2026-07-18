@@ -1,11 +1,15 @@
 import mongoose from 'mongoose';
 
-const defaultLocalMongoUri = 'mongodb://127.0.0.1:27017/survey-platform';
+const defaultLocalMongoUri = 'mongodb+srv://princekumar9837771886_db_user:QmCcS1LiuI2TSnV5@surveydb.h3imts9.mongodb.net/?appName=SurveyDB';
+const fallbackLocalUri = 'mongodb://localhost:27017/SurveyDB';
 
 const mongoOptions = {
-  serverSelectionTimeoutMS: 30000,
+  serverSelectionTimeoutMS: 50000,
+  socketTimeoutMS: 45000,
   maxPoolSize: 10,
   dbName: process.env.MONGO_DB_NAME || 'SurveyDB',
+  retryWrites: true,
+  retryReads: true,
 };
 
 const maskMongoUri = (uri) => {
@@ -21,6 +25,9 @@ export const buildMongoConnectionCandidates = (primaryUri) => {
   const candidates = [];
   if (primaryUri) candidates.push(primaryUri);
   if (process.env.MONGO_URI_FALLBACK) candidates.push(process.env.MONGO_URI_FALLBACK);
+  if (process.env.USE_LOCAL_MONGO === 'true') {
+    candidates.push(fallbackLocalUri);
+  }
   if (!primaryUri && process.env.NODE_ENV !== 'production') {
     candidates.push(defaultLocalMongoUri);
   }
