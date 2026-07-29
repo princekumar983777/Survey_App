@@ -33,8 +33,8 @@ const Register = () => {
 
   return (
     <div>
-      <h1 className="font-display text-2xl font-semibold text-ink-800 dark:text-ink-50">Create an account</h1>
-      <p className="mt-1 text-sm text-ink-400">Start building or filling surveys.</p>
+      <h1 className="font-display text-2xl font-semibold text-ink-800 dark:text-ink-50">Create your account</h1>
+      <p className="mt-1 text-sm text-ink-500 dark:text-ink-300">Start building surveys and collecting responses in minutes.</p>
 
       <form className="mt-6 flex flex-col gap-4" onSubmit={handleSubmit(onSubmit)}>
         <Input
@@ -91,10 +91,10 @@ const Register = () => {
         </Button>
       </form>
 
-      <p className="mt-6 text-center text-sm text-ink-400">
+      <p className="mt-6 text-center text-sm text-ink-500 dark:text-ink-300">
         Already have an account?{' '}
         <Link to="/login" className="font-medium text-signal-600 hover:underline dark:text-signal-300">
-          Log in
+          Sign in
         </Link>
       </p>
     </div>

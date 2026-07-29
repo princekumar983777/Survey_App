@@ -8,6 +8,7 @@ import DashboardLayout from './layouts/DashboardLayout.jsx';
 
 import Login from './pages/Login.jsx';
 import Register from './pages/Register.jsx';
+import Landing from './pages/Landing.jsx';
 import Dashboard from './pages/Dashboard.jsx';
 import SurveyList from './pages/SurveyList.jsx';
 import SurveyBuilder from './pages/SurveyBuilder.jsx';
@@ -40,7 +41,7 @@ function App() {
             }}
           />
           <Routes>
-            <Route path="/" element={<Navigate to="/dashboard" replace />} />
+            <Route path="/" element={<Landing />} />
 
             {/* Public survey-filling route (works for anonymous + authenticated) */}
             <Route path="/surveys/:id/fill" element={<SurveyFill />} />
