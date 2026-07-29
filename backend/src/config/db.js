@@ -55,7 +55,6 @@ export const connectDB = async () => {
 
   mongoose.set('strictQuery', true);
   mongoose.set('bufferCommands', false);
-  mongoose.set('bufferMaxEntries', 0);
 
   connectionPromise = (async () => {
     let lastError = null;
