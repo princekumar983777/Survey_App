@@ -12,6 +12,7 @@ import Landing from './pages/Landing.jsx';
 import Dashboard from './pages/Dashboard.jsx';
 import SurveyList from './pages/SurveyList.jsx';
 import SurveyBuilder from './pages/SurveyBuilder.jsx';
+import SurveyOverview from './pages/SurveyOverview.jsx';
 import SurveyFill from './pages/SurveyFill.jsx';
 import Responses from './pages/Responses.jsx';
 import Profile from './pages/Profile.jsx';
@@ -57,6 +58,7 @@ function App() {
               <Route element={<DashboardLayout />}>
                 <Route path="/dashboard" element={<Dashboard />} />
                 <Route path="/surveys" element={<SurveyList />} />
+                <Route path="/surveys/:id/overview" element={<SurveyOverview />} />
                 <Route path="/responses" element={<Responses />} />
                 <Route path="/profile" element={<Profile />} />
 

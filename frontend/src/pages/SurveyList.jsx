@@ -54,6 +54,11 @@ const AdminSurveyRow = ({ survey, onDelete, onToggleStatus }) => {
       <Button variant="outline" size="sm" onClick={handleCopyShareLink}>
         Share link
       </Button>
+      <Link to={`/surveys/${survey._id}/overview`}>
+        <Button variant="ghost" size="sm">
+          Overview
+        </Button>
+      </Link>
       <Link to={`/responses?surveyId=${survey._id}`}>
         <Button variant="ghost" size="sm">
           Responses

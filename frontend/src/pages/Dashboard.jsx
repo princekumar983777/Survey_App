@@ -70,7 +70,7 @@ const AdminDashboard = () => {
               <li key={survey._id} className="flex items-center justify-between py-3">
                 <div>
                   <Link
-                    to={`/surveys/${survey._id}/edit`}
+                    to={`/surveys/${survey._id}/overview`}
                     className="font-medium text-ink-800 hover:text-signal-600 dark:text-ink-50"
                   >
                     {survey.title}
