@@ -39,8 +39,7 @@ export const connectDB = async () => {
   const candidates = buildMongoConnectionCandidates(primaryUri);
 
   if (!candidates.length) {
-    console.error('MONGO_URI is not defined in environment variables.');
-    process.exit(1);
+    throw new Error('MONGO_URI is not defined in environment variables.');
   }
 
   mongoose.set('strictQuery', true);
@@ -67,7 +66,8 @@ export const connectDB = async () => {
   if (lastError?.code === 'ENOTFOUND' || lastError?.code === 'ECONNREFUSED') {
     console.error('Verify your MONGO_URI, DNS/network access, or use a local MongoDB URI for development.');
   }
-  process.exit(1);
+
+  throw lastError || new Error('Failed to connect to MongoDB.');
 };
 
 export default connectDB;

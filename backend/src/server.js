@@ -7,10 +7,17 @@ import connectDB from './config/db.js';
 const PORT = process.env.PORT || 5000;
 
 const start = async () => {
-  await connectDB();
-  app.listen(PORT, () => {
-    console.log(`Survey Platform API listening on port ${PORT} [${process.env.NODE_ENV || 'development'}]`);
-  });
+  try {
+    await connectDB();
+  } catch (error) {
+    console.error('Database connection failed during startup:', error.message);
+  }
+
+  if (process.env.VERCEL !== '1' && process.env.NODE_ENV !== 'test') {
+    app.listen(PORT, () => {
+      console.log(`Survey Platform API listening on port ${PORT} [${process.env.NODE_ENV || 'development'}]`);
+    });
+  }
 };
 
 start();
