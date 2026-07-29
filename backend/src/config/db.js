@@ -4,12 +4,13 @@ const defaultLocalMongoUri = 'mongodb+srv://princekumar9837771886_db_user:QmCcS1
 const fallbackLocalUri = 'mongodb://localhost:27017/SurveyDB';
 
 const mongoOptions = {
-  serverSelectionTimeoutMS: 50000,
+  serverSelectionTimeoutMS: 10000,
   socketTimeoutMS: 45000,
   maxPoolSize: 10,
   dbName: process.env.MONGO_DB_NAME || 'SurveyDB',
   retryWrites: true,
   retryReads: true,
+  directConnection: false,
 };
 
 const maskMongoUri = (uri) => {
@@ -34,40 +35,56 @@ export const buildMongoConnectionCandidates = (primaryUri) => {
   return [...new Set(candidates)];
 };
 
+let connectionPromise = null;
+
 export const connectDB = async () => {
-  const primaryUri = process.env.MONGO_URI;
+  if (mongoose.connection.readyState === 1) {
+    return mongoose.connection;
+  }
+
+  if (connectionPromise) {
+    return connectionPromise;
+  }
+
+  const primaryUri = process.env.MONGO_URI || process.env.MONGODB_URI || process.env.DATABASE_URL;
   const candidates = buildMongoConnectionCandidates(primaryUri);
 
   if (!candidates.length) {
-    throw new Error('MONGO_URI is not defined in environment variables.');
+    throw new Error('MongoDB connection string is not defined. Set MONGO_URI, MONGODB_URI, or DATABASE_URL.');
   }
 
   mongoose.set('strictQuery', true);
+  mongoose.set('bufferCommands', false);
+  mongoose.set('bufferMaxEntries', 0);
 
-  let lastError = null;
+  connectionPromise = (async () => {
+    let lastError = null;
 
-  for (const uri of candidates) {
-    try {
-      console.log('Using MONGO_URI:', maskMongoUri(uri));
-      const conn = await mongoose.connect(uri, mongoOptions);
-      console.log(`MongoDB connected: ${conn.connection.host}/${conn.connection.name}`);
-      return conn;
-    } catch (error) {
-      lastError = error;
-      console.error(`MongoDB connection attempt failed for ${maskMongoUri(uri)}: ${error.message}`);
+    for (const uri of candidates) {
+      try {
+        console.log('Using MONGO_URI:', maskMongoUri(uri));
+        const conn = await mongoose.connect(uri, mongoOptions);
+        console.log(`MongoDB connected: ${conn.connection.host}/${conn.connection.name}`);
+        return conn;
+      } catch (error) {
+        lastError = error;
+        console.error(`MongoDB connection attempt failed for ${maskMongoUri(uri)}: ${error.message}`);
 
-      if (mongoose.connection.readyState !== 0) {
-        await mongoose.disconnect();
+        if (mongoose.connection.readyState !== 0) {
+          await mongoose.disconnect();
+        }
       }
     }
-  }
 
-  console.error(`MongoDB connection error: ${lastError?.message || 'unknown error'}`);
-  if (lastError?.code === 'ENOTFOUND' || lastError?.code === 'ECONNREFUSED') {
-    console.error('Verify your MONGO_URI, DNS/network access, or use a local MongoDB URI for development.');
-  }
+    console.error(`MongoDB connection error: ${lastError?.message || 'unknown error'}`);
+    if (lastError?.code === 'ENOTFOUND' || lastError?.code === 'ECONNREFUSED') {
+      console.error('Verify your MONGO_URI, DNS/network access, or use a local MongoDB URI for development.');
+    }
 
-  throw lastError || new Error('Failed to connect to MongoDB.');
+    throw lastError || new Error('Failed to connect to MongoDB.');
+  })();
+
+  return connectionPromise;
 };
 
 export default connectDB;

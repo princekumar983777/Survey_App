@@ -2,7 +2,9 @@ import express from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
 import morgan from 'morgan';
+import mongoose from 'mongoose';
 
+import connectDB from './config/db.js';
 import authRoutes from './routes/authRoutes.js';
 import surveyRoutes from './routes/surveyRoutes.js';
 import responseRoutes from './routes/responseRoutes.js';
@@ -11,6 +13,26 @@ import { notFound, errorHandler } from './middleware/errorHandler.js';
 const app = express();
 
 app.use(helmet());
+
+let dbPromise = null;
+const ensureDBConnected = () => {
+  if (!dbPromise) {
+    dbPromise = connectDB().catch((err) => {
+      console.error('MongoDB initialization failed:', err.message);
+      throw err;
+    });
+  }
+  return dbPromise;
+};
+
+app.use(async (req, res, next) => {
+  try {
+    await ensureDBConnected();
+    next();
+  } catch (error) {
+    next(error);
+  }
+});
 
 const defaultOrigins = ['http://localhost:5173', 'https://surveyfrontend-nu.vercel.app'];
 const allowedOrigins = (process.env.CLIENT_ORIGIN || defaultOrigins.join(','))
@@ -54,7 +76,12 @@ if (process.env.NODE_ENV !== 'test') {
 }
 
 app.get('/api/health', (req, res) => {
-  res.status(200).json({ success: true, message: 'API is healthy' });
+  const isConnected = mongoose.connection.readyState === 1;
+  res.status(isConnected ? 200 : 503).json({
+    success: isConnected,
+    message: isConnected ? 'API is healthy' : 'API is running but MongoDB is not connected',
+    mongoState: mongoose.connection.readyState,
+  });
 });
 
 app.use('/api/auth', authRoutes);
