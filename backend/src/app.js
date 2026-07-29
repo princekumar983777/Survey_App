@@ -16,25 +16,35 @@ const defaultOrigins = ['http://localhost:5173', 'https://surveyfrontend-nu.verc
 const allowedOrigins = (process.env.CLIENT_ORIGIN || defaultOrigins.join(','))
   .split(',')
   .map((origin) => origin.trim())
-  .filter(Boolean);
+  .filter(Boolean)
+  .map((origin) => origin.replace(/\/$/, ''));
 
-app.use(
-  cors({
-    origin: (origin, callback) => {
-      if (!origin) {
-        callback(null, true);
-        return;
-      }
+const isAllowedOrigin = (origin) => {
+  if (!origin) return true;
 
-      if (allowedOrigins.includes(origin)) {
-        callback(null, true);
-      } else {
-        callback(new Error('Not allowed by CORS'));
-      }
-    },
-    credentials: true,
-  })
-);
+  const normalizedOrigin = origin.replace(/\/$/, '');
+  const isExplicitlyAllowed = allowedOrigins.includes(normalizedOrigin);
+  const isLocalhost = /^(http:\/\/localhost|http:\/\/127\.0\.0\.1)(:\d+)?$/i.test(normalizedOrigin);
+  const isVercelDomain = /^https:\/\/([a-z0-9-]+\.)*vercel\.app$/i.test(normalizedOrigin);
+
+  return isExplicitlyAllowed || isLocalhost || isVercelDomain;
+};
+
+const corsOptions = {
+  origin: (origin, callback) => {
+    if (isAllowedOrigin(origin)) {
+      callback(null, true);
+    } else {
+      callback(new Error('Not allowed by CORS'));
+    }
+  },
+  credentials: true,
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
+};
+
+app.use(cors(corsOptions));
+app.options('*', cors(corsOptions));
 
 app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: true }));
