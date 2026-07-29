@@ -24,6 +24,14 @@ const SurveyFill = () => {
   const [errors, setErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(null);
+  const [alreadySubmittedLocal, setAlreadySubmittedLocal] = useState(() => {
+    try {
+      if (typeof window === 'undefined') return false;
+      return window.localStorage.getItem(`survey_submitted_${id}`) === 'true';
+    } catch (e) {
+      return false;
+    }
+  });
 
   const surveyQuery = useQuery({
     queryKey: ['survey', 'fill', id],
@@ -59,6 +67,14 @@ const SurveyFill = () => {
       return;
     }
 
+    // Prevent anonymous duplicate submissions when survey disallows multiple responses
+    if (!isAuthenticated && survey?.settings && survey.settings.allowMultipleResponses === false) {
+      if (alreadySubmittedLocal) {
+        toast.error('You have already submitted this survey from this browser.');
+        return;
+      }
+    }
+
     setSubmitting(true);
     try {
       const payload = {
@@ -70,6 +86,15 @@ const SurveyFill = () => {
         })),
       };
       const result = await responseService.submit(payload);
+      // mark as submitted locally for anonymous users when multiple responses are not allowed
+      try {
+        if (typeof window !== 'undefined' && !isAuthenticated && survey?.settings && survey.settings.allowMultipleResponses === false) {
+          window.localStorage.setItem(`survey_submitted_${id}`, 'true');
+          setAlreadySubmittedLocal(true);
+        }
+      } catch (e) {
+        // ignore localStorage failures
+      }
       setSubmitted(result.thankYouMessage);
     } catch (err) {
       toast.error(err.message);
@@ -118,6 +143,33 @@ const SurveyFill = () => {
           <Button variant="outline" className="mt-4" onClick={() => navigate(isAuthenticated ? '/dashboard' : '/login')}>
             {isAuthenticated ? 'Back to dashboard' : 'Done'}
           </Button>
+        </div>
+      </div>
+    );
+  }
+
+  // If anonymous visitor already submitted and multiple responses aren't allowed,
+  // show an informational screen instead of the form.
+  if (
+    !isAuthenticated &&
+    surveyQuery.data &&
+    surveyQuery.data.settings &&
+    surveyQuery.data.settings.allowMultipleResponses === false &&
+    alreadySubmittedLocal
+  ) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-fieldgrid bg-paper px-4 dark:bg-ink-900">
+        <div className="max-w-sm rounded-xl2 border border-ink-100 bg-white p-8 text-center shadow-soft dark:border-ink-600 dark:bg-ink-700">
+          <p className="text-3xl">✅</p>
+          <h1 className="mt-3 font-display text-lg font-semibold text-ink-800 dark:text-ink-50">Already submitted</h1>
+          <p className="mt-2 text-sm text-ink-400">Our records show this browser has already submitted this survey and multiple responses are not allowed.</p>
+          <div className="mt-4 flex justify-center gap-2">
+            <Button variant="outline" onClick={() => navigate('/')}>Back</Button>
+            <Button variant="ghost" onClick={() => {
+              // allow clearing local flag for testing/demo purposes
+              try { window.localStorage.removeItem(`survey_submitted_${id}`); setAlreadySubmittedLocal(false); toast.success('Local submission record cleared. You can submit again.'); } catch(e) {}
+            }}>Clear</Button>
+          </div>
         </div>
       </div>
     );
