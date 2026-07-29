@@ -19,14 +19,39 @@ const getSubscriptionState = () => {
 
 const flattenResponses = (responses = [], survey) => {
   if (!survey) return [];
-  const fieldIds = survey.fields?.map((field) => field.id) || [];
+  const fieldsById = new Map((survey.fields || []).map((f) => [f.id, f]));
 
   return responses.map((response) => {
     const row = {};
-    fieldIds.forEach((fieldId) => {
+    for (const field of survey.fields || []) {
+      const fieldId = field.id;
       const match = response.answers?.find((answer) => answer.fieldId === fieldId);
-      row[fieldId] = match?.value ?? '';
-    });
+      let value = match?.value ?? '';
+
+      // Normalize location objects to "lat, lon" string for CSV/export
+      if (field.type === 'location' && value && typeof value === 'object') {
+        const lat = typeof value.latitude === 'number' ? value.latitude.toFixed(6) : value.latitude;
+        const lon = typeof value.longitude === 'number' ? value.longitude.toFixed(6) : value.longitude;
+        value = `${lat}, ${lon}`;
+      }
+
+      // Arrays -> join with semicolon for CSV friendliness
+      if (Array.isArray(value)) {
+        value = value.join('; ');
+      }
+
+      // Objects (non-location) -> JSON stringify as fallback
+      if (value && typeof value === 'object') {
+        try {
+          value = JSON.stringify(value);
+        } catch (e) {
+          value = String(value);
+        }
+      }
+
+      row[fieldId] = value;
+    }
+
     row._submittedAt = response.createdAt;
     row._submittedBy = response.submittedBy?.name || 'Anonymous';
     row._responseId = response._id;
