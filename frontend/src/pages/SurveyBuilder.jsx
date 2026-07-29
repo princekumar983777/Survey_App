@@ -20,6 +20,11 @@ const emptySettings = {
   thankYouMessage: 'Thank you for completing this survey!',
 };
 
+const getSurveyShareUrl = (surveyId) => {
+  if (typeof window === 'undefined' || !surveyId) return '';
+  return `${window.location.origin}/surveys/${surveyId}/fill`;
+};
+
 const SurveyBuilder = () => {
   const { id } = useParams();
   const isEditing = Boolean(id);
@@ -32,6 +37,7 @@ const SurveyBuilder = () => {
   const [settings, setSettings] = useState(emptySettings);
   const [fields, setFields] = useState([]);
   const [saving, setSaving] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   const surveyQuery = useQuery({
     queryKey: ['survey', id],
@@ -79,6 +85,23 @@ const SurveyBuilder = () => {
   };
 
   const addField = () => setFields((prev) => [...prev, createEmptyField()]);
+
+  const handleCopyShareLink = async () => {
+    const shareUrl = getSurveyShareUrl(id);
+    if (!shareUrl) return;
+
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(shareUrl);
+        setCopied(true);
+        toast.success('Share link copied.');
+      } else {
+        throw new Error('Clipboard unavailable');
+      }
+    } catch {
+      toast.error('Unable to copy the share link.');
+    }
+  };
 
   const buildPayload = (status) => ({
     title,
@@ -148,7 +171,29 @@ const SurveyBuilder = () => {
       </Card>
 
       <Card>
-        <h2 className="mb-4 font-display text-lg font-semibold text-ink-800 dark:text-ink-50">Settings</h2>
+        <div className="mb-4 flex items-center justify-between gap-2">
+          <h2 className="font-display text-lg font-semibold text-ink-800 dark:text-ink-50">Settings</h2>
+          {id && (
+            <Button variant="outline" size="sm" onClick={handleCopyShareLink}>
+              {copied ? 'Copied' : 'Copy share link'}
+            </Button>
+          )}
+        </div>
+        {id && (
+          <div className="mb-4 rounded-lg border border-ink-200 bg-ink-50 p-3 text-sm dark:border-ink-600 dark:bg-ink-700/70">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p className="font-medium text-ink-700 dark:text-ink-50">Form link</p>
+                <p className="text-ink-500 dark:text-ink-300">
+                  {settings.loginRequired ? 'Only logged-in users can access this form.' : 'Anyone with the link can fill this form.'}
+                </p>
+              </div>
+              <div className="w-full max-w-xl rounded-lg border border-ink-200 bg-white px-3 py-2 font-mono text-xs text-ink-600 dark:border-ink-600 dark:bg-ink-800 dark:text-ink-100">
+                {getSurveyShareUrl(id)}
+              </div>
+            </div>
+          </div>
+        )}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <label className="flex items-center gap-2 text-sm text-ink-600 dark:text-ink-100">
             <input

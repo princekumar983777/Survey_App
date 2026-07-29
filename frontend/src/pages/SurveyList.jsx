@@ -13,7 +13,27 @@ import Button from '../components/ui/Button.jsx';
 import EmptyState from '../components/ui/EmptyState.jsx';
 import ConfirmDialog from '../components/ui/ConfirmDialog.jsx';
 
-const AdminSurveyRow = ({ survey, onDelete, onToggleStatus }) => (
+const getSurveyShareUrl = (surveyId) => {
+  if (typeof window === 'undefined') return '';
+  return `${window.location.origin}/surveys/${surveyId}/fill`;
+};
+
+const AdminSurveyRow = ({ survey, onDelete, onToggleStatus }) => {
+  const handleCopyShareLink = async () => {
+    const shareUrl = getSurveyShareUrl(survey._id);
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(shareUrl);
+        toast.success('Share link copied.');
+      } else {
+        throw new Error('Clipboard unavailable');
+      }
+    } catch {
+      toast.error('Unable to copy the share link.');
+    }
+  };
+
+  return (
   <li className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
     <div className="min-w-0">
       <div className="flex items-center gap-2">
@@ -31,6 +51,9 @@ const AdminSurveyRow = ({ survey, onDelete, onToggleStatus }) => (
       </p>
     </div>
     <div className="flex flex-wrap items-center gap-2">
+      <Button variant="outline" size="sm" onClick={handleCopyShareLink}>
+        Share link
+      </Button>
       <Link to={`/responses?surveyId=${survey._id}`}>
         <Button variant="ghost" size="sm">
           Responses
@@ -55,7 +78,8 @@ const AdminSurveyRow = ({ survey, onDelete, onToggleStatus }) => (
       </Button>
     </div>
   </li>
-);
+  );
+};
 
 const UserSurveyRow = ({ survey, completed }) => (
   <li className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
